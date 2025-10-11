@@ -85,6 +85,35 @@ mcpクライアント機能を持ったエージェントアプリケーショ�
 
 このようにmcpサーバ経由で情報取得ができています。
 
+## エンドポイント内処理を自身の個別ロジックに置き換える際のポイント
+- `@app.post` デコレータの `operation_id`, `summary`, `description` は業務内容に合わせて必ず変更してください。`operation_id`がAIエージェントが認識するツール名、`summary`, `description`はAIエージェントがツールの処理内容を認識するために利用するのでしっかり書きましょう。適当に書くとAIエージェントがツールを使ってくれません。
+```
+  @app.post(
+      "/weather",
+      operation_id="get_weather",
+      response_model=WeatherResponse,
+      summary="現在の天気を応答するエンドポイント",
+      description="指定された日本の都市の現在の天気を取得します。",
+      tags=["mcp"],
+  )
+```
+- `tags` 今回のサンプルでは`mcp`というタグを使っています。今回mcpインスタンス作成時に、include_tags=["mcp"]としており、このタグが含まれるエンドポイントロジックのみがmcpサーバに適用されます。そのため、このタグが含まれないエンドポイントはmcp経由で利用できません。タグ名などは適宜修正してください。
+```
+  mcp = FastApiMCP(
+      app,
+      name="sample-mcp-server",
+      description="日本の都市の現在天気を提供するサンプルMCPサーバーです。",
+      include_tags=["mcp"],
+  )
+```
+- Inputクラスは各フィールドに `Field` で description と example を記載してください。この二つの説明をもとにAIエージェントは引数に何を設定するかを考えます。ここが適当だと正しく引数が渡されません。
+- Outputクラスも各フィールドに `Field` で description と example を記載してください。これはツールの返り値をAIエージェントが理解するのに使われます。しっかり書きましょう。
+- 今回のサンプルでは/weather/mcpでmcpサーバを公開しています。パスは利用環境に合わせて直してください。
+```
+  mcp.mount_http(mount_path="/weather/mcp")
+```
+
+
 ## 使用例
 繰り返しですが、以下はこのサンプルロジックをそのまま動かす場合の使用方法の説明になります。  
 実際はこの天気予報部分を自身の業務ロジックに置き換えて使用します。
