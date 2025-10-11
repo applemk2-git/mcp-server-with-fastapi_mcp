@@ -82,6 +82,34 @@ If you have an agent application with MCP client function, anything is fine, but
 
 As shown, we can retrieve information via the MCP server.
 
+## Points When Replacing Endpoint Processing with Individual Logic
+- Be sure to change the `operation_id`, `summary`, and `description` in the `@app.post` decorator to match your business content. The `operation_id` is the tool name recognized by AI agents, and `summary` and `description` are used by AI agents to understand the tool's processing. Write them carefully, as if written carelessly, AI agents will not use the tool.
+```
+  @app.post(
+      "/weather",
+      operation_id="get_weather",
+      response_model=WeatherResponse,
+      summary="Endpoint that responds to current weather",
+      description="Retrieves the current weather for a specified Japanese city.",
+      tags=["mcp"],
+  )
+```
+- In this sample, the tag "mcp" is used. In creating the mcp instance this time, include_tags=["mcp"] is set, and only endpoint logics containing this tag are applied to the mcp server. Therefore, endpoints that do not contain this tag cannot be used via mcp. Please modify the tag name accordingly.
+```
+  mcp = FastApiMCP(
+      app,
+      name="sample-mcp-server",
+      description="Sample MCP server providing current weather of Japanese cities.",
+      include_tags=["mcp"],
+  )
+```
+- For Input classes, please describe description and example for each field using `Field`. Based on these two descriptions, AI agents think about what to set for arguments. If this is done carelessly, arguments will not be passed correctly.
+- For Output classes, please also describe description and example for each field using `Field`. This is used for AI agents to understand the return values of the tool. Please write carefully.
+- In this sample, the mcp server is published at /weather/mcp. Please adjust the path to fit your usage environment.
+```
+  mcp.mount_http(mount_path="/weather/mcp")
+```
+
 ## Usage Examples
 I repeat, the following is the usage method for running the sample logic as is.
 In practice, replace this weather processing with your own business logic.
